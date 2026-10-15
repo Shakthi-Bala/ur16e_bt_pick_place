@@ -22,7 +22,8 @@ struct FakeRobotOptions {
   static Detection defaultObject();
 };
 
-class FakeRobot final : public Perception, public MotionPlanner, public Gripper {
+class FakeRobot final : public Perception, public MotionPlanner, public Gripper,
+                        public GraspPlanner {
  public:
   explicit FakeRobot(OutcomeScript script = {}, FakeRobotOptions options = {});
 
@@ -41,6 +42,8 @@ class FakeRobot final : public Perception, public MotionPlanner, public Gripper 
   JobPtr open() override;
   JobPtr close() override;
   bool holdingObject() override;
+  // Real top-down candidates for the fake object, cut to the scripted count.
+  std::vector<GraspCandidate> plan(const Detection& detection) override;
 
  private:
   class FakeJob;

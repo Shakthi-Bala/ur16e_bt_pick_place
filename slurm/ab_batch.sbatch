@@ -20,6 +20,8 @@ set -eo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"
 [ -f .env.sh ] && source .env.sh  # local env (ROS 2 + MuJoCo + EGL), untracked
 set -u  # only after activation: the ROS conda hooks read unset variables
+# Mesa needs a writable runtime dir; jobs inherit the login node's /run/user path.
+export XDG_RUNTIME_DIR=$(mktemp -d)
 
 N=${SEEDS_PER_TASK:-25}
 TASK=${SLURM_ARRAY_TASK_ID:-0}

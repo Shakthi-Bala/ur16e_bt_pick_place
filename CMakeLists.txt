@@ -56,7 +56,10 @@ if(URBT_BUILD_TESTS)
   target_compile_definitions(urbt_tests PRIVATE
     URBT_TREES_DIR="${URBT_TREES_DIR}"
     URBT_FAILURE_LOG="${CMAKE_CURRENT_SOURCE_DIR}/test/failure_log.csv")
-  # PRE_TEST: rows added to failure_log.csv show up without a rebuild.
+  # Each failure_log.csv row is its own test case: editing the CSV rebuilds the
+  # test binary, which re-runs test discovery.
+  set_source_files_properties(test/test_failure_log.cpp PROPERTIES
+    OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/test/failure_log.csv)
   gtest_discover_tests(urbt_tests DISCOVERY_MODE PRE_TEST)
 endif()
 

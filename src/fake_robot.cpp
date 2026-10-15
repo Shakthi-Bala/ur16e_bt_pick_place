@@ -1,5 +1,7 @@
 #include "urbt/fake_robot.hpp"
 
+#include <algorithm>
+
 namespace urbt {
 
 Detection FakeRobotOptions::defaultObject() {
@@ -57,7 +59,15 @@ class FakeRobot::FakeJob final : public Job {
 FakeRobot::FakeRobot(OutcomeScript script, FakeRobotOptions options)
     : script_(std::move(script)), options_(std::move(options)) {}
 
-Robot FakeRobot::robot() { return Robot{this, this, this, &grasps_}; }
+Robot FakeRobot::robot() { return Robot{this, this, this, this}; }
+
+std::vector<GraspCandidate> FakeRobot::plan(const Detection& detection) {
+  const std::string token = script_.pop("grasps");
+  trace_.push_back("grasps:" + token);
+  auto candidates = grasps_.plan(detection);
+  candidates.resize(std::min(candidates.size(), static_cast<size_t>(std::stoi(token))));
+  return candidates;
+}
 
 std::optional<Detection> FakeRobot::detect(const std::string& object) {
   const std::string token = script_.pop("detect");

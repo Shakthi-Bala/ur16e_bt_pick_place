@@ -46,7 +46,7 @@ int find(const std::vector<std::string>& trace, const std::string& entry, int fr
 }
 
 const std::vector<std::string> kHappyPath = {
-    "detect:hit",      "open:ok",         "move_free:ok",  // to pregrasp
+    "detect:hit",      "grasps:4",        "open:ok",       "move_free:ok",  // to pregrasp
     "move_linear:ok",  "close:ok",        "move_linear:ok", "holding:yes",
     "move_free:ok",    "holding:yes",     "move_linear:ok", "open:ok",
     "move_linear:ok",  "placed:yes",      "move_named:home:ok",
@@ -189,7 +189,7 @@ TEST(PickPlace, RandomFaultsAlwaysTerminateSafely) {
       {"detect", {"hit", "miss"}},          {"move_free", {"ok", "noplan", "fail"}},
       {"move_linear", {"ok", "fail"}},      {"move_named", {"ok", "fail"}},
       {"close", {"ok", "fail"}},            {"holding", {"yes", "no"}},
-      {"placed", {"yes", "no"}},
+      {"placed", {"yes", "no"}},        {"grasps", {"4", "2", "0"}},
   };
   for (int trial = 0; trial < 2000; ++trial) {
     std::string script;

@@ -152,6 +152,8 @@ def main():
   ap.add_argument("--speed", type=float, default=2.0)
   ap.add_argument("--fps", type=int, default=30)
   ap.add_argument("--title", default="")
+  ap.add_argument("--azimuth", type=float, default=150)
+  ap.add_argument("--elevation", type=float, default=-30)
   a = ap.parse_args()
   run = a.run
 
@@ -175,7 +177,7 @@ def main():
   renderer = mujoco.Renderer(m, H, SCENE_W)
   cam = mujoco.MjvCamera()
   cam.lookat[:] = [0.40, -0.10, 0.14]
-  cam.azimuth, cam.elevation, cam.distance = 150, -30, 1.68
+  cam.azimuth, cam.elevation, cam.distance = a.azimuth, a.elevation, 1.68
 
   t_end = float(frames[-1, 0])
   n_out = int(t_end / a.speed * a.fps)

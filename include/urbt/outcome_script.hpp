@@ -21,6 +21,7 @@ namespace urbt {
 // Channels and their tokens. Anything not listed for a channel replays as the
 // first (nominal) token.
 //   detect                          hit | miss
+//   grasps                          4 | 3 | 2 | 1 | 0   (candidates planned)
 //   move_free, move_linear,
 //   move_named                      ok | noplan | fail
 //   open, close                     ok | fail
@@ -63,6 +64,7 @@ class RecordingRobot {
   class RecPerception;
   class RecMotion;
   class RecGripper;
+  class RecGrasps;
 
   Robot inner_;
   Robot wrapped_;
@@ -70,6 +72,7 @@ class RecordingRobot {
   std::unique_ptr<RecPerception> perception_;
   std::unique_ptr<RecMotion> motion_;
   std::unique_ptr<RecGripper> gripper_;
+  std::unique_ptr<RecGrasps> grasps_;
 };
 
 }  // namespace urbt

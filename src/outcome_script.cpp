@@ -10,6 +10,9 @@ namespace {
 const std::map<std::string, std::vector<std::string>>& tokenTable() {
   static const std::map<std::string, std::vector<std::string>> table = {
       {"detect", {"hit", "miss"}},
+      // How many grasp candidates the planner produced. It depends on the
+      // perceived object size, so replay must not recompute it.
+      {"grasps", {"4", "3", "2", "1", "0"}},
       {"move_free", {"ok", "noplan", "fail"}},
       {"move_linear", {"ok", "noplan", "fail"}},
       {"move_named", {"ok", "noplan", "fail"}},
@@ -41,7 +44,7 @@ std::string trim(const std::string& s) {
 }  // namespace
 
 const std::vector<std::string>& OutcomeScript::channelNames() {
-  static const std::vector<std::string> names = {"detect", "move_named", "move_free", "move_linear",
+  static const std::vector<std::string> names = {"detect", "grasps", "move_named", "move_free", "move_linear",
                                                  "open", "close", "holding", "placed"};
   return names;
 }
@@ -178,6 +181,21 @@ class RecordingRobot::RecMotion final : public MotionPlanner {
   OutcomeScript* s_;
 };
 
+class RecordingRobot::RecGrasps final : public GraspPlanner {
+ public:
+  RecGrasps(GraspPlanner* inner, OutcomeScript* s) : inner_(inner), s_(s) {}
+  std::vector<GraspCandidate> plan(const Detection& d) override {
+    auto c = inner_->plan(d);
+    if (c.size() > 4) c.resize(4);
+    s_->push("grasps", std::to_string(c.size()));
+    return c;
+  }
+
+ private:
+  GraspPlanner* inner_;
+  OutcomeScript* s_;
+};
+
 class RecordingRobot::RecGripper final : public Gripper {
  public:
   RecGripper(Gripper* inner, OutcomeScript* s) : inner_(inner), s_(s) {}
@@ -198,7 +216,8 @@ RecordingRobot::RecordingRobot(const Robot& inner) : inner_(inner) {
   perception_ = std::make_unique<RecPerception>(inner.perception, &script_);
   motion_ = std::make_unique<RecMotion>(inner.motion, &script_);
   gripper_ = std::make_unique<RecGripper>(inner.gripper, &script_);
-  wrapped_ = Robot{perception_.get(), motion_.get(), gripper_.get(), inner.grasps};
+  grasps_ = std::make_unique<RecGrasps>(inner.grasps, &script_);
+  wrapped_ = Robot{perception_.get(), motion_.get(), gripper_.get(), grasps_.get()};
 }
 
 RecordingRobot::~RecordingRobot() = default;

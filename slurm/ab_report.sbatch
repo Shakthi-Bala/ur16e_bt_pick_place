@@ -13,6 +13,8 @@ set -eo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"
 [ -f .env.sh ] && source .env.sh
 set -u  # only after activation: the ROS conda hooks read unset variables
+# Mesa needs a writable runtime dir; jobs inherit the login node's /run/user path.
+export XDG_RUNTIME_DIR=$(mktemp -d)
 python3 tools/ab_report.py runs/ab/part_*.csv --out docs/results
 python3 tools/notify.py --title "A/B experiment finished" --color green \
   "$(cat docs/results/summary.md)" docs/results/ab_chart.png || true
