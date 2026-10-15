@@ -13,7 +13,8 @@ struct TopDownGraspParams {
   double finger_clearance = 0.012; // opening must exceed object width by this much
   double pregrasp_height = 0.12;   // above the grasp pose
   double lift_height = 0.15;
-  double max_finger_depth = 0.035; // how far the fingertips reach below the object top
+  double max_finger_depth = 0.03;  // how far the TCP goes below the object top
+  double min_tcp_height = 0.022;   // closed fingertips reach ~18 mm past the TCP
 };
 
 class TopDownGraspPlanner final : public GraspPlanner {

@@ -14,3 +14,4 @@ runs/
 *.btlog
 __pycache__/
 .env.sh
+MUJOCO_LOG.TXT

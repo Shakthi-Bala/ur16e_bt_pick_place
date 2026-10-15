@@ -1,5 +1,6 @@
 #include "urbt/grasp_planner.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -40,7 +41,8 @@ std::vector<GraspCandidate> TopDownGraspPlanner::plan(const Detection& d) {
       GraspCandidate c;
       Pose grasp = Pose::Identity();
       grasp.linear() = topDownRotation(sign * axis.dir);
-      grasp.translation() = Eigen::Vector3d(center.x(), center.y(), top - depth);
+      grasp.translation() =
+          Eigen::Vector3d(center.x(), center.y(), std::max(top - depth, p_.min_tcp_height));
       c.grasp = grasp;
       c.pregrasp = grasp;
       c.pregrasp.translation().z() += p_.pregrasp_height;
