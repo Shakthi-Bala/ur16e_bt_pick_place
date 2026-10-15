@@ -12,6 +12,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -67,18 +68,19 @@ class Recorder {
     std::ofstream img(dir_ / name, std::ios::binary);
     const RgbdFrame& f = dbg.frame;
     img << "P6\n" << f.width << " " << f.height << "\n255\n";
-    // Object pixels are tinted so the video shows what perception saw.
-    for (int i = 0; i < f.width * f.height; ++i) {
-      uint8_t px[3] = {f.rgb[3 * i], f.rgb[3 * i + 1], f.rgb[3 * i + 2]};
-      if (dbg.mask[i]) {
-        px[0] = static_cast<uint8_t>(0.5 * px[0] + 0.5 * 40);
-        px[1] = static_cast<uint8_t>(0.5 * px[1] + 0.5 * 230);
-        px[2] = static_cast<uint8_t>(0.5 * px[2] + 0.5 * 120);
+    img.write(reinterpret_cast<const char*>(f.rgb.data()), f.rgb.size());
+    // Bounding box of the pixels the detector used, for the video overlay.
+    int u0 = f.width, v0 = f.height, u1 = -1, v1 = -1, n = 0;
+    for (int v = 0; v < f.height; ++v) {
+      for (int u = 0; u < f.width; ++u) {
+        if (!dbg.mask[v * f.width + u]) continue;
+        u0 = std::min(u0, u), u1 = std::max(u1, u), v0 = std::min(v0, v), v1 = std::max(v1, v), ++n;
       }
-      img.write(reinterpret_cast<const char*>(px), 3);
     }
     det_ << "{\"t\": " << dbg.time << ", \"file\": \"" << name << "\", \"found\": "
-         << (dbg.result ? "true" : "false") << "}\n";
+         << (dbg.result ? "true" : "false") << ", \"pixels\": " << n << ", \"box\": [" << u0
+         << ", " << v0 << ", " << u1 << ", " << v1 << "], \"size\": [" << f.width << ", "
+         << f.height << "]}\n";
   }
 
   void log(double t, const std::string& msg) { log_ << "[" << t << "] " << msg << "\n"; }
