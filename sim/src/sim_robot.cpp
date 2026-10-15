@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <sstream>
+#include <stdexcept>
 
 namespace urbt::sim {
 
@@ -97,6 +98,14 @@ SimRobot::SimRobot(World& world, SimRobotOptions options, uint32_t seed)
                                          opt_.image_height);
   named_["home"] = opt_.home;
   named_["scan"] = opt_.scan;
+  {
+    Eigen::Isometry3d tcp = Eigen::Isometry3d::Identity();
+    tcp.translation() = opt_.scan_place_tcp;
+    tcp.linear() = topDownRotation(Eigen::Vector3d(1, 0, 0));
+    const auto sols = solveTcp(kin_, world, tcp, opt_.scan, JointBounds::ur16e());
+    if (sols.empty()) throw std::runtime_error("scan_place pose is not reachable");
+    named_["scan_place"] = sols.front();
+  }
   const mjModel* m = world.model();
   for (int b = 1; b < m->nbody; ++b) {
     const int j = m->body_jntadr[b];
@@ -212,20 +221,20 @@ std::optional<Detection> SimRobot::detect(const std::string& object) {
 // --- motion -------------------------------------------------------------------
 
 int SimRobot::heldObject() const {
-  const mjModel* m = world_.model();
-  const mjData* d = world_.data();
+  // Same signal the real gripper gives: the fingers stopped on something. The
+  // carried object is then the free body closest to the TCP.
+  const double q = world_.fingerPosition();
+  if (world_.gripperCommand() < 0.5 || q < 0.05 || q > opt_.holding_threshold) return -1;
+  int best = -1;
+  double best_d = 0.08;
   for (int body : objects_) {
-    bool left = false, right = false;
-    for (int i = 0; i < d->ncon; ++i) {
-      const int b1 = m->geom_bodyid[d->contact[i].geom[0]];
-      const int b2 = m->geom_bodyid[d->contact[i].geom[1]];
-      const int other = b1 == body ? b2 : (b2 == body ? b1 : -1);
-      left |= other == world_.left_pad_body;
-      right |= other == world_.right_pad_body;
+    const double d = (world_.bodyPose(body).translation() - world_.tcpPose().translation()).norm();
+    if (d < best_d) {
+      best_d = d;
+      best = body;
     }
-    if (left && right) return body;
   }
-  return -1;
+  return best;
 }
 
 void SimRobot::prepareChecker(bool linear, const Eigen::Vector3d& goal) {
@@ -276,6 +285,7 @@ JobPtr SimRobot::moveTo(const Pose& goal, MotionType type) {
   prepareChecker(false, goal.translation());
   const auto goals = solveTcp(kin_, world_, goal, q, bounds);
   if (goals.empty()) return startMotion(std::nullopt, "free: no IK solution");
+  if (!cc_.isFree(q)) return startMotion(std::nullopt, "free: start in collision: " + cc_.lastCollision());
   int tried = 0;
   std::string last;
   for (const Vec6& g : goals) {
@@ -301,6 +311,9 @@ JobPtr SimRobot::moveToNamed(const std::string& name) {
   const auto it = named_.find(name);
   if (it == named_.end()) return startMotion(std::nullopt, "unknown named pose " + name);
   prepareChecker(false, world_.tcpPose().translation());
+  if (!cc_.isFree(world_.armQ())) {
+    return startMotion(std::nullopt, name + ": start in collision: " + cc_.lastCollision());
+  }
   auto path = rrtConnect(cc_, world_.armQ(), it->second, JointBounds::ur16e(), rng_,
                          opt_.planner_iterations);
   if (!path) return startMotion(std::nullopt, name + ": no path (" + cc_.lastCollision() + ")");
@@ -315,7 +328,10 @@ JobPtr SimRobot::close() { return std::make_unique<GripperJob>(world_, 1.0); }
 
 bool SimRobot::holdingObject() {
   const double q = world_.fingerPosition();
-  return world_.gripperCommand() > 0.5 && q > 0.05 && q < opt_.holding_threshold;
+  const bool holding = world_.gripperCommand() > 0.5 && q > 0.05 && q < opt_.holding_threshold;
+  log("gripper: fingers at " + std::to_string(q).substr(0, 5) + " rad -> " +
+      (holding ? "holding" : "empty"));
+  return holding;
 }
 
 }  // namespace urbt::sim

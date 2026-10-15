@@ -25,6 +25,7 @@ namespace urbt {
 //   move_named                      ok | noplan | fail
 //   open, close                     ok | fail
 //   holding                         yes | no
+//   placed                          yes | no   (place check with the camera)
 class OutcomeScript {
  public:
   OutcomeScript() = default;

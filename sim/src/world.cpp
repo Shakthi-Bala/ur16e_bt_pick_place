@@ -97,6 +97,7 @@ World::World(const std::string& scene_xml) {
   tcp_site = mj_name2id(m_, mjOBJ_SITE, "tcp");
   robot_root = body("base_link");
   gripper_root = body("rq_base_mount");
+  tool_root = body("tool0");
   left_pad_body = body("rq_left_pad");
   right_pad_body = body("rq_right_pad");
 

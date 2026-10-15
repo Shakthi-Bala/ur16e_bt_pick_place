@@ -80,7 +80,7 @@ class World {
   int body(const char* name) const;
   int geom(const char* name) const;
   int arm_qpos[6]{}, arm_dof[6]{};
-  int tcp_site = -1, robot_root = -1, gripper_root = -1;
+  int tcp_site = -1, robot_root = -1, gripper_root = -1, tool_root = -1;
   int left_pad_body = -1, right_pad_body = -1;
 
   // Called whenever the sim time crosses a multiple of frame_period (video capture).

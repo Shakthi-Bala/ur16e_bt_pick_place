@@ -7,7 +7,8 @@
   <include file="ur16e_2f85.xml"/>
 
   <compiler angle="radian" meshdir="assets" autolimits="true"/>
-  <option timestep="0.002" integrator="implicitfast" cone="elliptic" impratio="10"/>
+  <!-- noslip: the default soft contacts let a held box creep out of the pads during transport. -->
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic" impratio="10" noslip_iterations="3"/>
 
   <visual>
     <headlight diffuse="0.30 0.30 0.30" ambient="0.25 0.25 0.25" specular="0 0 0"/>
@@ -27,7 +28,9 @@
 
   <default>
     <default class="object">
-      <geom type="box" condim="4" friction="0.9 0.01 0.001" solref="0.004 1" priority="1"/>
+      <!-- Torsional friction ~ the radius of a finger-pad contact patch (2 cm);
+           MuJoCo's point contacts otherwise let a held box spin in the pads. -->
+      <geom type="box" condim="4" friction="0.9 0.02 0.001" solref="0.004 1" priority="1"/>
     </default>
   </default>
 
@@ -63,8 +66,8 @@
     </body>
 
     <!-- Obstacles are mocap bodies so a scenario can put them anywhere (or park them). -->
-    <body name="occluder" mocap="true" pos="3 0 0.13">
-      <geom name="occluder_geom" type="box" size="0.07 0.015 0.13" rgba="0.55 0.57 0.62 1"/>
+    <body name="occluder" mocap="true" pos="3 0 0.10">
+      <geom name="occluder_geom" type="box" size="0.07 0.015 0.10" rgba="0.55 0.57 0.62 1"/>
     </body>
     <body name="wall" mocap="true" pos="3 1 0.06">
       <geom name="wall_geom" type="box" size="0.10 0.008 0.04" rgba="0.62 0.50 0.36 1"/>

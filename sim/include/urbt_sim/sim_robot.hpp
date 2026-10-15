@@ -26,6 +26,8 @@ namespace urbt::sim {
 struct SimRobotOptions {
   Vec6 home = (Vec6() << -0.28, -2.46, 2.24, -1.93, -1.39, 1.30).finished();
   Vec6 scan = (Vec6() << -0.10, -1.203, 0.374, -0.742, -1.571, 1.471).finished();
+  // Looking straight down over the place zone; solved with the IK at startup.
+  Eigen::Vector3d scan_place_tcp = Eigen::Vector3d(0.47, -0.30, 0.55);
   // Half of the UR16e joint speed limits (120/120/180/180/180/180 deg/s).
   Vec6 vmax = (Vec6() << 1.0, 1.0, 1.5, 1.6, 1.6, 1.6).finished();
   Vec6 amax = (Vec6() << 2.5, 2.5, 3.0, 4.0, 4.0, 4.0).finished();

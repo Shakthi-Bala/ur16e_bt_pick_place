@@ -25,7 +25,7 @@ struct Scenario {
   Eigen::Vector3d distractor_a = Eigen::Vector3d::Zero(), distractor_b = Eigen::Vector3d::Zero();
   double distractor_a_yaw = 0.0, distractor_b_yaw = 0.0;
   bool occluded = false;
-  Eigen::Vector3d occluder_pos = Eigen::Vector3d(3, 0, 0.13);
+  Eigen::Vector3d occluder_pos = Eigen::Vector3d(3, 0, 0.10);
   double occluder_yaw = 0.0;
   bool walled = false;
   Eigen::Vector3d wall_pos = Eigen::Vector3d(3, 1, 0.04);
@@ -41,7 +41,7 @@ Scenario sampleScenario(uint32_t seed, const ScenarioMix& mix = {});
 // Resets the world with the arm at `home`, builds the scene, and lets objects settle.
 void applyScenario(World& world, const Scenario& s, const Vec6& home);
 
-// Ground truth: object upright, resting inside the place zone, gripper open.
+// Ground truth: object resting inside the place zone (any face down), gripper open.
 bool objectPlaced(const World& world, const Scenario& s, const Eigen::Vector3d& place_target);
 
 }  // namespace urbt::sim

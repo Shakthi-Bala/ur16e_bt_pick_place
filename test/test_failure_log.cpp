@@ -25,6 +25,9 @@ struct LoggedFailure {
   std::string description;
 };
 
+// So a failing row prints as "F009 (sim:seed=1)" instead of a byte dump.
+void PrintTo(const LoggedFailure& row, std::ostream* os) { *os << row.id << " (" << row.source << ")"; }
+
 // Minimal CSV: comma-separated, double quotes around fields that contain commas.
 std::vector<std::string> splitCsvLine(const std::string& line) {
   std::vector<std::string> fields(1);

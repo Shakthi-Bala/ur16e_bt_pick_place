@@ -3,8 +3,8 @@
   Pick-and-place with recovery.
 
   Recovery, from the inside out:
-    1. Object not visible from home      -> move to the scan pose and look again
-    2. No plan to a grasp candidate      -> try the next candidate (rotated grasp)
+    1. Object not visible from home      -> look from the scan pose, then over the place zone
+    2. Grasp candidate unreachable       -> try the next candidate (rotated grasp)
     3. Grasp empty / object slipped      -> open, go home, retry the whole attempt (max 3)
     4. Out of attempts                   -> safe stop: open, home, report
 
@@ -40,16 +40,24 @@
           <MoveToNamed name="GoToScanPose" target="scan"/>
           <DetectObject name="DetectFromScan" object="{object}" detection="{detection}"/>
         </Sequence>
+        <!-- A box dropped on the way to the place zone ends up out of both views above. -->
+        <Sequence name="ScanPlaceZone">
+          <MoveToNamed name="GoToPlaceScan" target="scan_place"/>
+          <DetectObject name="DetectNearPlace" object="{object}" detection="{detection}"/>
+        </Sequence>
       </Fallback>
       <PlanGrasps detection="{detection}" candidates="{grasps}"/>
       <GripperOpen/>
+      <!-- A candidate counts only if both the pregrasp and the straight-down
+           approach work: next to a wall the pregrasp is reachable but the
+           fingers cannot get down. -->
       <RetryUntilSuccessful name="TryGraspCandidates" num_attempts="4">
         <Sequence>
           <PopGrasp candidates="{grasps}" pregrasp="{pregrasp}" grasp="{grasp}" lift="{lift}"/>
           <MoveToPose name="ToPregrasp" goal="{pregrasp}" type="free"/>
+          <MoveToPose name="Approach" goal="{grasp}" type="linear"/>
         </Sequence>
       </RetryUntilSuccessful>
-      <MoveToPose name="Approach" goal="{grasp}" type="linear"/>
       <GripperClose/>
       <MoveToPose name="Lift" goal="{lift}" type="linear"/>
       <VerifyGrasp name="VerifyAfterLift"/>
@@ -65,6 +73,7 @@
       <MoveToPose name="Lower" goal="{place_release}" type="linear"/>
       <GripperOpen name="Release"/>
       <MoveToPose name="Retreat" goal="{place_above}" type="linear"/>
+      <VerifyPlaced object="{object}" target="{place_target}"/>
       <MoveToNamed name="ReturnHome" target="home"/>
     </Sequence>
   </BehaviorTree>

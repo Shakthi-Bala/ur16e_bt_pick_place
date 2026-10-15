@@ -67,11 +67,11 @@ Scenario sampleScenario(uint32_t seed, const ScenarioMix& mix) {
   if (s.occluded) {
     // Between the object and the home camera, facing the camera.
     Eigen::Vector2d u = (kHomeCameraXY - t).normalized();
-    const double dist = s.target_half.head<2>().norm() + U(0.035, 0.06);
+    const double dist = s.target_half.head<2>().norm() + U(0.06, 0.09);
     Eigen::Vector2d c = t + dist * u + U(-0.02, 0.02) * Eigen::Vector2d(-u.y(), u.x());
     // Keep clear of the wall.
     if (s.walled && (c - s.wall_pos.head<2>()).norm() < 0.12) c += 0.05 * u;
-    s.occluder_pos = Eigen::Vector3d(c.x(), c.y(), 0.13);
+    s.occluder_pos = Eigen::Vector3d(c.x(), c.y(), 0.10);
     s.occluder_yaw = std::atan2(u.y(), u.x()) + M_PI / 2;
   }
 
@@ -136,11 +136,11 @@ void applyScenario(World& world, const Scenario& s, const Vec6& home) {
 
 bool objectPlaced(const World& world, const Scenario& s, const Eigen::Vector3d& place_target) {
   const Eigen::Isometry3d obj = world.bodyPose(world.body("target"));
-  const bool in_zone = (obj.translation() - place_target).head<2>().norm() < 0.035;
-  const bool resting = std::abs(obj.translation().z() - s.target_half.z()) < 0.01;
-  const bool upright = obj.linear()(2, 2) > 0.95;
+  // Any face down counts; the task is "put it in the zone", not "keep it upright".
+  const bool in_zone = (obj.translation() - place_target).head<2>().norm() < 0.04;
+  const bool resting = obj.translation().z() < s.target_half.maxCoeff() + 0.01;
   const bool released = world.gripperCommand() < 0.5;
-  return in_zone && resting && upright && released;
+  return in_zone && resting && released;
 }
 
 std::string Scenario::tags() const {

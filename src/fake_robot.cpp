@@ -86,6 +86,12 @@ JobPtr FakeRobot::moveToNamed(const std::string& name) {
 JobPtr FakeRobot::open() { return makeJob("open", "open"); }
 JobPtr FakeRobot::close() { return makeJob("close", "close"); }
 
+bool FakeRobot::objectNear(const std::string&, const Eigen::Vector3d&, double) {
+  const std::string token = script_.pop("placed");
+  trace_.push_back("placed:" + token);
+  return token == "yes";
+}
+
 bool FakeRobot::holdingObject() {
   const std::string token = script_.pop("holding");
   trace_.push_back("holding:" + token);

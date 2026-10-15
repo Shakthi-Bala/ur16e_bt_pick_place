@@ -29,6 +29,7 @@ enum class FailureCode {
   kGripper,         // gripper command did not complete
   kEmptyGrasp,      // gripper closed on nothing / object slipped out
   kNoCandidates,    // grasp planner ran out of candidates
+  kNotPlaced,       // after release, the object is not where it should be
   kCancelled,
 };
 
@@ -57,6 +58,13 @@ class Perception {
   virtual ~Perception() = default;
   // Returns nullopt when the object is not visible from the current camera pose.
   virtual std::optional<Detection> detect(const std::string& object) = 0;
+  // Is the object visible within `tolerance` (in the table plane) of `target`?
+  // Used to check a place with the camera instead of trusting the motion.
+  virtual bool objectNear(const std::string& object, const Eigen::Vector3d& target,
+                          double tolerance) {
+    const auto d = detect(object);
+    return d && (d->pose.translation() - target).head<2>().norm() < tolerance;
+  }
 };
 
 enum class MotionType { kFreeSpace, kLinear };

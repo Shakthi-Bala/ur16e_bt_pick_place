@@ -34,6 +34,8 @@ class FakeRobot final : public Perception, public MotionPlanner, public Gripper 
   int activeJobs() const { return active_jobs_; }
 
   std::optional<Detection> detect(const std::string& object) override;
+  bool objectNear(const std::string& object, const Eigen::Vector3d& target,
+                  double tolerance) override;
   JobPtr moveTo(const Pose& goal, MotionType type) override;
   JobPtr moveToNamed(const std::string& name) override;
   JobPtr open() override;

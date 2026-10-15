@@ -23,7 +23,8 @@ CollisionChecker::CollisionChecker(const World& world, double clearance)
   for (int g = 0; g < m_->ngeom; ++g) {
     const int b = m_->geom_bodyid[g];
     robot_geom_[g] = in_subtree(b, world.robot_root);
-    gripper_geom_[g] = in_subtree(b, world.gripper_root);
+    // End effector: gripper and the wrist camera on the same flange.
+    gripper_geom_[g] = in_subtree(b, world.tool_root);
     // Report contacts out to 2x the clearance; anything closer than the
     // clearance counts as a collision.
     if (robot_geom_[g] && (m_->geom_contype[g] || m_->geom_conaffinity[g])) {

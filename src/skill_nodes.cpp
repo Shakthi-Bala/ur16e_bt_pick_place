@@ -220,6 +220,32 @@ class VerifyGrasp final : public BT::ConditionNode {
   SkillContext ctx_;
 };
 
+// Looks at the place zone after releasing. A drop during the lowering move
+// would otherwise be reported as success.
+class VerifyPlaced final : public BT::ConditionNode {
+ public:
+  VerifyPlaced(const std::string& name, const BT::NodeConfig& cfg, SkillContext ctx)
+      : ConditionNode(name, cfg), ctx_(ctx) {}
+
+  static BT::PortsList providedPorts() {
+    return {InputPort<std::string>("object"), InputPort<Eigen::Vector3d>("target"),
+            InputPort<double>("tolerance", 0.04, "m, in the table plane")};
+  }
+
+  NodeStatus tick() override {
+    const auto object = getInput<std::string>("object");
+    const auto target = getInput<Eigen::Vector3d>("target");
+    const auto tol = getInput<double>("tolerance");
+    if (!object || !target || !tol) throw BT::RuntimeError(name(), ": missing input");
+    if (ctx_.robot.perception->objectNear(*object, *target, *tol)) return NodeStatus::SUCCESS;
+    record(ctx_, *this, FailureCode::kNotPlaced);
+    return NodeStatus::FAILURE;
+  }
+
+ private:
+  SkillContext ctx_;
+};
+
 // --- bookkeeping --------------------------------------------------------------
 
 class ReportSafeStop final : public BT::SyncActionNode {
@@ -284,6 +310,7 @@ void registerSkillNodes(BT::BehaviorTreeFactory& factory, SkillContext ctx) {
   factory.registerNodeType<GripperOpen>("GripperOpen", ctx);
   factory.registerNodeType<GripperClose>("GripperClose", ctx);
   factory.registerNodeType<VerifyGrasp>("VerifyGrasp", ctx);
+  factory.registerNodeType<VerifyPlaced>("VerifyPlaced", ctx);
   factory.registerNodeType<ReportSafeStop>("ReportSafeStop", ctx);
 }
 

@@ -68,6 +68,7 @@ std::string_view toString(FailureCode code) {
     case FailureCode::kGripper: return "gripper";
     case FailureCode::kEmptyGrasp: return "empty_grasp";
     case FailureCode::kNoCandidates: return "no_candidates";
+    case FailureCode::kNotPlaced: return "not_placed";
     case FailureCode::kCancelled: return "cancelled";
   }
   return "unknown";

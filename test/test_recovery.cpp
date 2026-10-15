@@ -49,7 +49,7 @@ const std::vector<std::string> kHappyPath = {
     "detect:hit",      "open:ok",         "move_free:ok",  // to pregrasp
     "move_linear:ok",  "close:ok",        "move_linear:ok", "holding:yes",
     "move_free:ok",    "holding:yes",     "move_linear:ok", "open:ok",
-    "move_linear:ok",  "move_named:home:ok",
+    "move_linear:ok",  "placed:yes",      "move_named:home:ok",
 };
 
 TEST(PickPlace, HappyPathIsTheSameForBothTrees) {
@@ -86,6 +86,17 @@ TEST(PickPlace, UnreachableGraspTriesNextCandidate) {
   EXPECT_FALSE(run(kBaseline, "move_free=noplan").success());
 }
 
+// Found in simulation (seed 1): next to a wall the pregrasp is reachable but
+// the straight-down approach is not. That must count against the candidate,
+// not end the attempt.
+TEST(PickPlace, BlockedApproachTriesNextCandidate) {
+  TrialRun r = run(kRecovery, "move_linear=noplan,noplan");
+  ASSERT_TRUE(r.success());
+  EXPECT_EQ(r.result.log.grasps_tried.size(), 3u);
+  EXPECT_EQ(count(r.trace, "detect:hit"), 1) << "no reset between candidates";
+  EXPECT_EQ(count(r.trace, "move_named:home:ok"), 1) << "only the final return home";
+}
+
 TEST(PickPlace, EmptyGraspAfterLiftRetriesWholePick) {
   TrialRun r = run(kRecovery, "holding=no,yes,yes");
   ASSERT_TRUE(r.success());
@@ -103,6 +114,20 @@ TEST(PickPlace, DropDuringTransportIsRecovered) {
   ASSERT_TRUE(r.success());
   EXPECT_EQ(count(r.trace, "detect:hit"), 2);
   EXPECT_FALSE(run(kBaseline, "holding=yes,no").success());
+}
+
+// Found in simulation (seed 28): the box slid out of the fingers while being
+// lowered, after the last grasp check. Without a look at the place zone the
+// tree reported success.
+TEST(PickPlace, DropWhileLoweringIsCaughtAndRetried) {
+  TrialRun r = run(kRecovery, "placed=no,yes");
+  ASSERT_TRUE(r.success());
+  EXPECT_EQ(count(r.trace, "close:ok"), 2);
+  EXPECT_EQ(r.result.log.failures.front().code, FailureCode::kNotPlaced);
+
+  TrialRun b = run(kBaseline, "placed=no");
+  EXPECT_FALSE(b.success()) << "a drop must never be reported as success";
+  EXPECT_TRUE(b.result.log.safe_stopped);
 }
 
 TEST(PickPlace, ApproachFaultIsRetried) {
@@ -123,7 +148,7 @@ TEST(PickPlace, ThreeEmptyGraspsEndInSafeStop) {
 }
 
 TEST(PickPlace, NeverClosesOnAnObjectItCannotSee) {
-  TrialRun r = run(kRecovery, "detect=miss,miss,miss,miss,miss,miss");
+  TrialRun r = run(kRecovery, "detect=miss,miss,miss,miss,miss,miss,miss,miss,miss");
   EXPECT_FALSE(r.success());
   EXPECT_TRUE(r.result.log.safe_stopped);
   EXPECT_EQ(count(r.trace, "close:ok"), 0);
@@ -164,6 +189,7 @@ TEST(PickPlace, RandomFaultsAlwaysTerminateSafely) {
       {"detect", {"hit", "miss"}},          {"move_free", {"ok", "noplan", "fail"}},
       {"move_linear", {"ok", "fail"}},      {"move_named", {"ok", "fail"}},
       {"close", {"ok", "fail"}},            {"holding", {"yes", "no"}},
+      {"placed", {"yes", "no"}},
   };
   for (int trial = 0; trial < 2000; ++trial) {
     std::string script;

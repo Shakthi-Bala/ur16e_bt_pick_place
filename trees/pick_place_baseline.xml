@@ -27,6 +27,7 @@
         <MoveToPose name="Lower" goal="{place_release}" type="linear"/>
         <GripperOpen name="Release"/>
         <MoveToPose name="Retreat" goal="{place_above}" type="linear"/>
+        <VerifyPlaced object="{object}" target="{place_target}"/>
         <MoveToNamed name="ReturnHome" target="home"/>
       </Sequence>
       <ForceFailure name="SafeStop">

@@ -6,4 +6,6 @@ F004,design,recovery,"holding=no,yes,yes",SUCCESS,0,gripper closed on nothing; f
 F005,design,recovery,"holding=no,no,no",FAILURE,1,three empty grasps in a row: safe stop
 F006,design,recovery,"holding=yes,no,yes,yes",SUCCESS,0,object slipped out during transport; re-detected and re-picked
 F007,property-test,baseline,"detect=miss;open=fail",FAILURE,1,gripper fails to open during safe stop; arm must still go home and report
-F008,property-test,recovery,"detect=miss,miss,miss,miss,miss,miss;open=fail,fail,fail,fail",FAILURE,1,every open fails: resets and safe stop still reach home
+F008,property-test,recovery,"detect=miss,miss,miss,miss,miss,miss,miss,miss,miss;open=fail,fail,fail,fail",FAILURE,1,every open fails: resets and safe stop still reach home
+F009,sim:seed=1,recovery,"move_linear=noplan,noplan,noplan",SUCCESS,0,wall next to the box: pregrasp reachable but the approach is blocked for three candidates; the fourth works
+F010,sim:seed=28,recovery,"placed=no,yes",SUCCESS,0,box slid out of the fingers while lowering into the place zone; the camera check catches it and the tree re-picks

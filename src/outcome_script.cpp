@@ -16,6 +16,7 @@ const std::map<std::string, std::vector<std::string>>& tokenTable() {
       {"open", {"ok", "fail"}},
       {"close", {"ok", "fail"}},
       {"holding", {"yes", "no"}},
+      {"placed", {"yes", "no"}},
   };
   return table;
 }
@@ -41,7 +42,7 @@ std::string trim(const std::string& s) {
 
 const std::vector<std::string>& OutcomeScript::channelNames() {
   static const std::vector<std::string> names = {"detect", "move_named", "move_free", "move_linear",
-                                                 "open", "close", "holding"};
+                                                 "open", "close", "holding", "placed"};
   return names;
 }
 
@@ -148,6 +149,12 @@ class RecordingRobot::RecPerception final : public Perception {
     auto d = inner_->detect(object);
     s_->push("detect", d ? "hit" : "miss");
     return d;
+  }
+  bool objectNear(const std::string& object, const Eigen::Vector3d& target,
+                  double tolerance) override {
+    const bool near = inner_->objectNear(object, target, tolerance);
+    s_->push("placed", near ? "yes" : "no");
+    return near;
   }
 
  private:
