@@ -1,0 +1,16 @@
+# secrets
+.discord_webhook
+
+# build output
+build*/
+install/
+log/
+third_party/mujoco*/
+.cache/
+compile_commands.json
+
+# trial / render output (curated media lives in docs/media)
+runs/
+*.btlog
+__pycache__/
+.env.sh

@@ -1,0 +1,91 @@
+<?xml version="1.0"?>
+<!--
+  Pick-and-place with recovery.
+
+  Recovery, from the inside out:
+    1. Object not visible from home      -> move to the scan pose and look again
+    2. No plan to a grasp candidate      -> try the next candidate (rotated grasp)
+    3. Grasp empty / object slipped      -> open, go home, retry the whole attempt (max 3)
+    4. Out of attempts                   -> safe stop: open, home, report
+
+  Blackboard inputs set by the runner: {object}, {place_target}
+-->
+<root BTCPP_format="4" main_tree_to_execute="PickAndPlace">
+
+  <BehaviorTree ID="PickAndPlace">
+    <Fallback name="TaskOrSafeStop">
+      <RetryUntilSuccessful name="Attempts" num_attempts="3">
+        <Fallback name="AttemptOrReset">
+          <Sequence name="Attempt">
+            <SubTree ID="Pick" _autoremap="true"/>
+            <SubTree ID="Place" _autoremap="true"/>
+          </Sequence>
+          <!-- Reset, then fail on purpose so the Retry above runs another attempt -->
+          <ForceFailure name="ResetForRetry">
+            <SubTree ID="Reset"/>
+          </ForceFailure>
+        </Fallback>
+      </RetryUntilSuccessful>
+      <ForceFailure name="SafeStop">
+        <SubTree ID="SafeStop"/>
+      </ForceFailure>
+    </Fallback>
+  </BehaviorTree>
+
+  <BehaviorTree ID="Pick">
+    <Sequence name="Pick">
+      <Fallback name="FindObject">
+        <DetectObject name="DetectFromHome" object="{object}" detection="{detection}"/>
+        <Sequence name="ScanAndDetect">
+          <MoveToNamed name="GoToScanPose" target="scan"/>
+          <DetectObject name="DetectFromScan" object="{object}" detection="{detection}"/>
+        </Sequence>
+      </Fallback>
+      <PlanGrasps detection="{detection}" candidates="{grasps}"/>
+      <GripperOpen/>
+      <RetryUntilSuccessful name="TryGraspCandidates" num_attempts="4">
+        <Sequence>
+          <PopGrasp candidates="{grasps}" pregrasp="{pregrasp}" grasp="{grasp}" lift="{lift}"/>
+          <MoveToPose name="ToPregrasp" goal="{pregrasp}" type="free"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+      <MoveToPose name="Approach" goal="{grasp}" type="linear"/>
+      <GripperClose/>
+      <MoveToPose name="Lift" goal="{lift}" type="linear"/>
+      <VerifyGrasp name="VerifyAfterLift"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <BehaviorTree ID="Place">
+    <Sequence name="Place">
+      <ComputePlace target="{place_target}" detection="{detection}" grasp="{grasp}"
+                    above="{place_above}" release="{place_release}"/>
+      <MoveToPose name="ToPlaceAbove" goal="{place_above}" type="free"/>
+      <VerifyGrasp name="VerifyAfterTransport"/>
+      <MoveToPose name="Lower" goal="{place_release}" type="linear"/>
+      <GripperOpen name="Release"/>
+      <MoveToPose name="Retreat" goal="{place_above}" type="linear"/>
+      <MoveToNamed name="ReturnHome" target="home"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Between attempts. A gripper that fails to open must not keep the arm
+       from going home, so the open is best-effort. -->
+  <BehaviorTree ID="Reset">
+    <Sequence name="Reset">
+      <ForceSuccess><GripperOpen/></ForceSuccess>
+      <MoveToNamed target="home"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Every step is attempted even if an earlier one fails, and the stop is
+       always reported. -->
+  <BehaviorTree ID="SafeStop">
+    <Sequence name="SafeStop">
+      <ForceSuccess><GripperOpen/></ForceSuccess>
+      <ForceSuccess><MoveToNamed target="home"/></ForceSuccess>
+      <ReportSafeStop/>
+    </Sequence>
+  </BehaviorTree>
+
+</root>

@@ -1,0 +1,9 @@
+id,source,tree,outcomes,expect_status,expect_safe_stop,description
+F001,design,recovery,"detect=miss,hit",SUCCESS,0,object hidden from the home view; found from the scan pose
+F002,design,baseline,"detect=miss,hit",FAILURE,1,same occlusion without recovery: safe stop
+F003,design,recovery,move_free=noplan,SUCCESS,0,first grasp candidate unreachable; second candidate works
+F004,design,recovery,"holding=no,yes,yes",SUCCESS,0,gripper closed on nothing; full retry succeeds
+F005,design,recovery,"holding=no,no,no",FAILURE,1,three empty grasps in a row: safe stop
+F006,design,recovery,"holding=yes,no,yes,yes",SUCCESS,0,object slipped out during transport; re-detected and re-picked
+F007,property-test,baseline,"detect=miss;open=fail",FAILURE,1,gripper fails to open during safe stop; arm must still go home and report
+F008,property-test,recovery,"detect=miss,miss,miss,miss,miss,miss;open=fail,fail,fail,fail",FAILURE,1,every open fails: resets and safe stop still reach home

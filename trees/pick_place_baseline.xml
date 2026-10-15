@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<!--
+  Baseline: the same leaves as pick_place_recovery.xml, wired as a straight
+  sequence. This is the "happy path script" most first versions look like.
+  It has the same checks (VerifyGrasp) but no recovery: any failure goes
+  straight to the safe stop. Both trees end in the same safe state, so the
+  A/B comparison measures recovery and nothing else.
+-->
+<root BTCPP_format="4" main_tree_to_execute="PickAndPlace">
+
+  <BehaviorTree ID="PickAndPlace">
+    <Fallback name="TaskOrSafeStop">
+      <Sequence name="Attempt">
+        <DetectObject name="DetectFromHome" object="{object}" detection="{detection}"/>
+        <PlanGrasps detection="{detection}" candidates="{grasps}"/>
+        <GripperOpen/>
+        <PopGrasp candidates="{grasps}" pregrasp="{pregrasp}" grasp="{grasp}" lift="{lift}"/>
+        <MoveToPose name="ToPregrasp" goal="{pregrasp}" type="free"/>
+        <MoveToPose name="Approach" goal="{grasp}" type="linear"/>
+        <GripperClose/>
+        <MoveToPose name="Lift" goal="{lift}" type="linear"/>
+        <VerifyGrasp name="VerifyAfterLift"/>
+        <ComputePlace target="{place_target}" detection="{detection}" grasp="{grasp}"
+                      above="{place_above}" release="{place_release}"/>
+        <MoveToPose name="ToPlaceAbove" goal="{place_above}" type="free"/>
+        <VerifyGrasp name="VerifyAfterTransport"/>
+        <MoveToPose name="Lower" goal="{place_release}" type="linear"/>
+        <GripperOpen name="Release"/>
+        <MoveToPose name="Retreat" goal="{place_above}" type="linear"/>
+        <MoveToNamed name="ReturnHome" target="home"/>
+      </Sequence>
+      <ForceFailure name="SafeStop">
+        <Sequence>
+          <ForceSuccess><GripperOpen/></ForceSuccess>
+          <ForceSuccess><MoveToNamed target="home"/></ForceSuccess>
+          <ReportSafeStop/>
+        </Sequence>
+      </ForceFailure>
+    </Fallback>
+  </BehaviorTree>
+
+</root>
